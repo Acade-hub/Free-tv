@@ -4,55 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <title>OpenNetwork | Tiempo limitado</title>
+  <title>OpenNetwork</title>
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; background: #101827; color: #fff;
+    html, body {
+      margin: 0; width: 100%; min-height: 100%;
+      background: #101827; color: #fff;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      display: flex; flex-direction: column;
     }
-    header { padding: 18px 16px; text-align: center; background: #172338; }
-    h1 { margin: 0; font-size: 1.35rem; }
-    .sub { color: #bdc9da; margin: 6px 0 0; font-size: .95rem; }
-    main { width: min(100%, 980px); margin: auto; padding: 18px; flex: 1; }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
     .timer-card {
-      display: flex; justify-content: center; align-items: center; gap: 10px;
-      margin: 0 auto 14px; padding: 12px 18px; width: fit-content;
-      background: #22324b; border: 1px solid #405675; border-radius: 14px;
+      display: flex; justify-content: center; align-items: center; gap: 12px;
+      margin: 14px auto 12px; padding: 12px 20px;
+      width: fit-content; max-width: calc(100% - 24px);
+      background: #22324b; border: 1px solid #405675; border-radius: 16px;
     }
-    .timer-label { color: #d2dbea; font-size: .9rem; }
-    #timer { font-variant-numeric: tabular-nums; font-size: 1.55rem; font-weight: 800; }
+    .timer-label { color: #d2dbea; font-size: clamp(16px, 3.6vw, 22px); }
+    #timer {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(28px, 6vw, 42px); font-weight: 800;
+    }
+    main { width: 100%; flex: 1; padding: 0 8px 8px; }
     .player-wrap {
-      position: relative; width: 100%; aspect-ratio: 16 / 9;
-      background: #05080d; border-radius: 14px; overflow: hidden;
-      border: 1px solid #35445b;
+      position: relative; width: 100%; height: calc(100vh - 112px);
+      min-height: 420px; background: #05080d;
+      border-radius: 14px; overflow: hidden; border: 1px solid #35445b;
     }
-    iframe { width: 100%; height: 100%; border: 0; background: #05080d; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; background: #05080d; }
     .notice {
       display: none; position: absolute; inset: 0; padding: 24px;
       background: #101827; text-align: center; align-items: center;
       justify-content: center; flex-direction: column;
     }
     .notice.show { display: flex; }
-    .notice h2 { margin: 0 0 8px; font-size: 1.5rem; }
-    .notice p { margin: 0; color: #c3cede; max-width: 440px; line-height: 1.5; }
-    .hint { color: #aebbd0; font-size: .88rem; line-height: 1.5; margin: 14px 2px 0; }
-    footer { text-align: center; padding: 16px; color: #93a2b9; font-size: .8rem; }
+    .notice h2 { margin: 0; font-size: 1.5rem; }
+    @media (max-width: 600px) {
+      .timer-card { margin-top: 12px; margin-bottom: 10px; }
+      main { padding: 0 4px 4px; }
+      .player-wrap {
+        height: calc(100vh - 94px);
+        min-height: 360px;
+        border-radius: 10px;
+      }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>OpenNetwork</h1>
-    <p class="sub">Tiempo de visualización limitado</p>
-  </header>
+  <div class="timer-card" aria-live="polite">
+    <span class="timer-label">Tiempo restante</span>
+    <span id="timer">08:00</span>
+  </div>
 
   <main>
-    <div class="timer-card" aria-live="polite">
-      <span class="timer-label">Tiempo restante</span>
-      <span id="timer">08:00</span>
-    </div>
-
     <section class="player-wrap" aria-label="Reproductor OpenNetwork">
       <iframe id="player"
         src="https://opennetwork-app.com/"
@@ -62,18 +65,9 @@
         referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div id="expired" class="notice">
         <h2>Tiempo de visualización finalizado</h2>
-        <p>Se cumplió el límite de 8 minutos. Puedes cerrar esta página.</p>
       </div>
     </section>
-
-    <p class="hint">
-      El contador comienza automáticamente al abrir esta página. Si OpenNetwork
-      no permite mostrarse dentro de otra página, abre el sitio directamente
-      desde su enlace; en ese caso, este contador no podrá detener la pestaña externa.
-    </p>
   </main>
-
-  <footer>Acceso temporizado · 8 minutos</footer>
 
   <script>
     (() => {
@@ -87,7 +81,6 @@
       function finish() {
         clearInterval(intervalId);
         timer.textContent = "00:00";
-        // Se retira la página incrustada y se muestra el aviso de finalización.
         player.src = "about:blank";
         player.style.display = "none";
         expired.classList.add("show");
