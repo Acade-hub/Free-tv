@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18"><title>FREE TV Ecuador</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111b2c;--line:#283752;--muted:#aab6ca;--accent:#39d6b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f7fb;font:15px system-ui,Arial}
+header{padding:18px 5%;display:flex;justify-content:space-between;align-items:center;background:#0d1525;border-bottom:1px solid var(--line)}
+.logo{font-size:26px;font-weight:900;letter-spacing:1px}.logo span{color:var(--accent)}.muted{color:var(--muted);font-size:12px}
+main{max-width:1200px;margin:auto;padding:24px 18px}.intro{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(25px,4vw,36px);margin:0 0 4px}.intro p{margin:0;color:var(--muted)}
+input{padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:white;font:inherit}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,.8fr);gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;overflow:hidden}.player{padding:14px}
+.screen{aspect-ratio:16/9;background:#000;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;background:#000}.placeholder{text-align:center;padding:20px;color:#b7c4d8}.placeholder b{display:block;font-size:21px;color:white;margin-bottom:7px}
+.now{padding:14px 3px 4px;display:flex;justify-content:space-between;gap:10px;align-items:center}.now h2{font-size:18px;margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{background:#1a2940;border:1px solid var(--line);color:white;border-radius:10px;padding:10px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}.primary{background:var(--accent);color:#06140f;border-color:var(--accent);font-weight:700}
+.head{padding:15px 16px;border-bottom:1px solid var(--line);font-weight:800}.list{padding:10px;display:grid;gap:8px}
+.channel{width:100%;display:flex;align-items:center;text-align:left;gap:10px}.badge{height:42px;width:42px;display:grid;place-items:center;background:#263650;color:var(--accent);font-weight:900;border-radius:10px}
+.channel small{display:block;color:var(--muted);margin-top:3px}.pending{margin-left:auto;color:var(--muted);font-size:10px}
+.note{margin-top:16px;padding:13px 15px;background:#17243a;border:1px solid #334968;border-radius:12px;color:#c4d0e2;font-size:13px;line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div><div class="logo">FREE <span>TV</span></div><div class="muted">TELEVISIÓN EN VIVO</div></div><div class="muted">ECUADOR + INTERNACIONAL</div></header>
+<main>
+<div class="intro"><div><h1>Canales en vivo</h1><p>RTU, Telerama y una selección reducida de canales.</p></div><input id="search" type="search" placeholder="Buscar canal…"></div>
+<div class="grid">
+<section class="panel player">
+<div class="screen" id="screen"><div class="placeholder" id="placeholder"><b>FREE TV</b>Selecciona un canal para reproducirlo aquí.</div><video id="video" controls playsinline preload="none" hidden></video></div>
+<div class="now"><div><h2 id="name">Ningún canal seleccionado</h2><div class="muted" id="status">Esperando selección</div></div><span class="muted">REPRODUCTOR INTERNO</span></div>
+<div class="actions"><button class="primary" id="retry">Reintentar</button><button id="full">Pantalla completa</button><button id="stop">Detener</button></div>
+<div class="note" id="notice">Las direcciones de transmisión deben ser enlaces directos oficiales y autorizados. Si un canal no permite reproducción en otros sitios, puede no funcionar aquí. No se incluyen enlaces inventados ni se garantiza disponibilidad permanente.</div>
+</section>
+<aside class="panel"><div class="head">Lista de canales</div><div class="list" id="channels"></div></aside>
+</div>
+<footer>FREE TV · Las señales y marcas pertenecen a sus respectivos titulares.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script>
+// Fuente de referencia proporcionada: https://felixjuanperalta40-collab.github.io/CANALES-PROTV-NUEVOS/
+// Añadir en "stream" solo una URL directa y autorizada (.m3u8 o MP4).
+// Se excluyen canales ecuatorianos principales y se deja un único espacio secundario.
+const CHANNELS=[
+ {name:"RTU Ecuador",short:"RTU",group:"Ecuador",stream:""},
+ {name:"Telerama",short:"TEL",group:"Ecuador",stream:""},
+ {name:"Canal secundario de Ecuador",short:"EC",group:"Ecuador",stream:""},
+ {name:"Canal internacional 1",short:"INT",group:"Internacional",stream:""},
+ {name:"Canal internacional 2",short:"INT",group:"Internacional",stream:""}
+];
+const $=id=>document.getElementById(id),v=$("video");let selected=null,hls=null;
+function stop(){if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute("src");v.load();v.hidden=true;$("placeholder").hidden=false}
+function play(c){selected=c;stop();$("name").textContent=c.name;
+ if(!c.stream){$("status").textContent="Enlace pendiente de verificar";$("notice").textContent=c.name+": falta incorporar una dirección directa de transmisión publicada o autorizada por el canal. El enlace de referencia es una página web y no se puede asumir que sea una URL de video reproducible.";return}
+ $("status").textContent="Conectando…";$("placeholder").hidden=true;v.hidden=false;
+ if(v.canPlayType("application/vnd.apple.mpegurl")){v.src=c.stream;v.play().catch(()=>{})}
+ else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|\?)/i.test(c.stream)){hls=new Hls();hls.loadSource(c.stream);hls.attachMedia(v);hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){$("status").textContent="Señal no disponible";$("notice").textContent="La fuente falló o bloquea la reproducción integrada (por ejemplo, por restricciones del servidor)."}})}
+ else{v.src=c.stream;v.play().catch(()=>{$("status").textContent="No se pudo reproducir"})}
+}
+function render(){const q=$("search").value.toLowerCase();$("channels").innerHTML="";CHANNELS.filter(c=>(c.name+" "+c.group).toLowerCase().includes(q)).forEach(c=>{let b=document.createElement("button");b.className="channel";b.innerHTML=`<span class="badge">${c.short}</span><span><b></b><small>${c.group}</small></span><span class="pending">${c.stream?"LISTO":"PENDIENTE"}</span>`;b.querySelector("b").textContent=c.name;b.onclick=()=>play(c);$("channels").appendChild(b)})}
+$("search").oninput=render;$("retry").onclick=()=>selected&&play(selected);$("stop").onclick=()=>{stop();$("status").textContent="Detenido"};$("full").onclick=()=>{if($("screen").requestFullscreen)$("screen").requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()};v.onplaying=()=>$("status").textContent="Reproduciendo";v.onerror=()=>$("status").textContent="Error de señal";render();
+</script></body></html>
